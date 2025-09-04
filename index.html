@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis – Asisten Pribadi</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121731; --muted:#aab1d6; --text:#e9ecff; --accent:#7c8afe; --accent2:#3ee0c3;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu; background:radial-gradient(1200px 600px at 80% -20%,#1a2147 10%,transparent 60%),
+           radial-gradient(800px 400px at -10% 110%,#0e2d35 10%,transparent 60%), var(--bg); color:var(--text)}
+    .app{max-width:900px; margin:24px auto; padding:16px}
+    .header{display:flex; align-items:center; gap:12px; padding:16px; background:linear-gradient(180deg,rgba(124,138,254,.2),rgba(62,224,195,.2)); border:1px solid rgba(255,255,255,.08); border-radius:18px; backdrop-filter: blur(8px)}
+    .logo{width:42px; height:42px; border-radius:50%; background:conic-gradient(from 200deg,var(--accent),var(--accent2)); display:grid; place-items:center; box-shadow:0 6px 24px rgba(124,138,254,.35)}
+    .logo span{font-weight:800; color:#0d1026}
+    .title{font-size:20px; font-weight:700}
+    .muted{color:var(--muted)}
+
+    .wrap{display:grid; grid-template-columns: 280px 1fr; gap:16px; margin-top:16px}
+    @media (max-width:860px){.wrap{grid-template-columns:1fr}}
+
+    .panel{background:rgba(18,23,49,.8); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px}
+    .panel h3{margin:0 0 8px; font-size:15px; letter-spacing:.3px}
+
+    .skills{display:flex; flex-direction:column; gap:10px; max-height:420px; overflow:auto}
+    .skill{padding:10px 12px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:12px}
+    .skill b{display:block}
+
+    .chat{display:flex; flex-direction:column; height:70vh; max-height:720px}
+    .chatlog{flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:10px}
+    .msg{display:flex; gap:10px; align-items:flex-start}
+    .msg .avatar{width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:grid; place-items:center; font-weight:800; color:#0d1026}
+    .msg .bubble{background:#0e1328; border:1px solid rgba(255,255,255,.06); padding:12px 14px; border-radius:16px; max-width:80%}
+    .msg.you .avatar{background:#2b315a; color:#cbd1ff}
+    .msg.you .bubble{background:#121939}
+
+    .composer{display:flex; gap:10px; padding:10px; border-top:1px solid rgba(255,255,255,.06)}
+    .composer input, .composer textarea{flex:1; padding:12px 14px; background:#0c1229; border:1px solid rgba(255,255,255,.08); color:var(--text); border-radius:12px; resize:none}
+    .composer button{padding:12px 16px; border-radius:12px; border:0; color:#0b1020; font-weight:700; cursor:pointer; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 8px 30px rgba(124,138,254,.35)}
+    .composer .icon{background:transparent; border:1px solid rgba(255,255,255,.12); color:var(--text)}
+
+    .hint{font-size:13px; color:var(--muted)}
+    .badge{display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(124,138,254,.15); border:1px solid rgba(124,138,254,.35); font-size:12px; margin-left:6px}
+    .kbd{border:1px solid rgba(255,255,255,.25); padding:.5px 6px; border-radius:6px; font-size:12px; color:#c8cdfa}
+    .switch{display:flex; align-items:center; gap:8px}
+    .switch input{accent-color: var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="logo"><span>J</span></div>
+      <div>
+        <div class="title">Jarvis <span class="badge">Asisten Pribadi</span></div>
+        <div class="muted">Ketik perintah atau gunakan suara. Contoh: <span class="kbd">Ctrl+Enter</span> kirim, "setel timer 5 menit".</div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <aside class="panel">
+        <h3>Preferensi</h3>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px">
+          <label class="muted" for="nama">Panggil saya</label>
+          <input id="nama" placeholder="Nama Anda" style="flex:1; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.08); background:#0c1229; color:var(--text)" />
+        </div>
+        <div class="switch" style="margin-bottom:10px">
+          <input type="checkbox" id="tts" checked>
+          <label for="tts" class="muted">Suara Jarvis (TTS)</label>
+        </div>
+        <div class="switch" style="margin-bottom:16px">
+          <input type="checkbox" id="autoScroll" checked>
+          <label for="autoScroll" class="muted">Auto scroll chat</label>
+        </div>
+
+        <h3>Contoh Perintah</h3>
+        <div class="skills" id="skills"></div>
+      </aside>
+
+      <section class="panel chat">
+        <div class="chatlog" id="chatlog"></div>
+        <div class="composer">
+          <button class="icon" id="micBtn" title="Dengar suara">🎙️</button>
+          <textarea id="input" rows="2" placeholder="Tulis perintah ke Jarvis..."></textarea>
+          <button id="send">Kirim</button>
+        </div>
+        <div class="hint">Privat: semua data lokal di perangkat Anda (localStorage). Tidak ada yang dikirim ke server.</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ====== UTIL ======
+    const $ = (q)=>document.querySelector(q);
+    const chatlog = $('#chatlog');
+    const input = $('#input');
+    const micBtn = $('#micBtn');
+    const sendBtn = $('#send');
+    const nameInput = $('#nama');
+    const ttsToggle = $('#tts');
+    const autoScrollToggle = $('#autoScroll');
+
+    const state = {
+      notes: JSON.parse(localStorage.getItem('jarvis:notes')||'[]'),
+      timers: {},
+      owner: localStorage.getItem('jarvis:owner')||'',
+      voices: [],
+    };
+
+    nameInput.value = state.owner;
+    nameInput.addEventListener('change', ()=>{
+      state.owner = nameInput.value.trim();
+      localStorage.setItem('jarvis:owner', state.owner);
+      speak(`Baik, saya akan memanggil Anda ${state.owner||'Tuan'}.`);
+    });
+
+    function addMsg(text, who='jarvis'){
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (who==='you'?'you':'');
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = who==='you' ? (state.owner?state.owner[0].toUpperCase():'Y') : 'J';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.innerHTML = text;
+      wrap.append(avatar,bubble);
+      chatlog.append(wrap);
+      if(autoScrollToggle.checked){ chatlog.scrollTop = chatlog.scrollHeight; }
+    }
+
+    function speak(text){
+      if(!ttsToggle.checked) return;
+      if(!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      if(state.voices.length){
+        const idVoice = state.voices.find(v=>/id-|indones/i.test(v.lang));
+        if(idVoice) u.voice = idVoice;
+      }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+
+    function now(){ return new Date(); }
+
+    function parseDuration(text){
+      // mendukung: detik, menit, jam (angka + satuan)
+      const m = text.match(/(\d+)\s*(detik|dtk|second|sec|menit|min|minute|jam|hour|hrs?)/i);
+      if(!m) return null;
+      const n = parseInt(m[1],10);
+      const unit = m[2].toLowerCase();
+      if(/detik|dtk|sec/.test(unit)) return n*1000;
+      if(/menit|min|minute/.test(unit)) return n*60*1000;
+      if(/jam|hour|hr/.test(unit)) return n*60*60*1000;
+      return null;
+    }
+
+    function sanitizeMath(expr){
+      // mengizinkan angka, + - * / % ( ) . spasi
+      if(!/^[-+*/%(). 0-9]+$/.test(expr)) return null;
+      return expr;
+    }
+
+    function saveNotes(){ localStorage.setItem('jarvis:notes', JSON.stringify(state.notes)); }
+
+    function fmtDateTime(d){
+      return new Intl.DateTimeFormat('id-ID',{dateStyle:'full', timeStyle:'short'}).format(d);
+    }
+
+    // ====== SKILLS ======
+    const skills = [
+      { ex: 'halo / hai / selamat pagi', run: (q)=>{
+          const greet = ['Halo','Hai','Selamat datang','Siap membantu'];
+          const t = `${greet[Math.floor(Math.random()*greet.length)]}${state.owner?`, ${state.owner}`:''}. Ada yang bisa Jarvis bantu?`;
+          speak(t); return t; } },
+      { ex: 'siapa namamu?', run: ()=>{ const t = 'Saya Jarvis, asisten pribadi Anda.'; speak(t); return t; } },
+      { ex: 'waktu sekarang', run: ()=>{ const t = 'Sekarang ' + fmtDateTime(now()); speak(t); return t; } },
+      { ex: 'catat: beli pulsa 50k', run: (q)=>{
+          const note = q.replace(/^catat\s*:?/i,'').trim();
+          if(!note) return 'Apa yang ingin dicatat? Contoh: catat: bayar listrik.';
+          const n = { id: crypto.randomUUID(), text: note, at: Date.now() };
+          state.notes.push(n); saveNotes();
+          const t = `Dicatat: ${note}.`; speak(t); return t; } },
+      { ex: 'tampilkan catatan', run: ()=>{
+          if(!state.notes.length) return 'Belum ada catatan.';
+          return '<b>Catatan Anda:</b><br>' + state.notes.map((n,i)=>`${i+1}. ${n.text}`).join('<br>'); } },
+      { ex: 'hapus catatan 2', run: (q)=>{
+          const m = q.match(/hapus catatan\s*(\d+)/i);
+          if(!m) return 'Sebutkan nomor catatan. Contoh: hapus catatan 2';
+          const idx = parseInt(m[1],10)-1;
+          if(idx<0||idx>=state.notes.length) return 'Nomor catatan tidak ditemukan.';
+          const del = state.notes.splice(idx,1)[0]; saveNotes();
+          return `Catatan dihapus: ${del.text}`; } },
+      { ex: 'setel timer 5 menit', run: (q)=>{
+          const ms = parseDuration(q);
+          if(!ms) return 'Format: setel timer 5 menit/jam/detik';
+          const id = crypto.randomUUID();
+          const when = Date.now()+ms;
+          state.timers[id] = setTimeout(()=>{
+            addMsg('⏰ Waktu habis!', 'jarvis'); speak('Waktu habis!');
+          }, ms);
+          return `Timer aktif selama ${Math.round(ms/1000)} detik. Sampai ${new Date(when).toLocaleTimeString('id-ID')}`; } },
+      { ex: 'buka youtube kucing lucu', run: (q)=>{
+          const term = q.replace(/^buka\s*youtube/i,'').trim();
+          const url = term ? `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}` : 'https://www.youtube.com/';
+          window.open(url, '_blank');
+          return 'Membuka YouTube' + (term?`: “${term}”`:'') + ' di tab baru.'; } },
+      { ex: 'buka whatsapp', run: ()=>{ window.open('https://web.whatsapp.com','_blank'); return 'Membuka WhatsApp Web.';} },
+      { ex: 'hitung: (12+3)*4/5', run: (q)=>{
+          const expr = q.replace(/^hitung\s*:?/i,'').trim();
+          const safe = sanitizeMath(expr);
+          if(!safe) return 'Ekspresi tidak valid. Contoh: hitung: (12+3)*4/5';
+          try{ const val = Function(`"use strict"; return (${safe})`)(); return `Hasil: <b>${val}</b>`; }
+          catch(e){ return 'Gagal menghitung.'; }
+      }},
+      { ex: 'cuaca Dumai', run: (q)=>{
+          // Placeholder offline (tanpa API). Beri saran.
+          return 'Untuk cuaca real-time, hubungkan ke API cuaca. Sementara ini, cek aplikasi cuaca di perangkat Anda.'; } },
+      { ex: 'mode senyap on / off', run: (q)=>{
+          const on = /on|aktif|nyalakan/i.test(q);
+          ttsToggle.checked = !on ? false : true;
+          return 'Mode suara ' + (ttsToggle.checked? 'aktif.':'mati.');
+      }},
+      { ex: 'kenalan', run: ()=>{
+          const t = 'Saya Jarvis, dirancang untuk membantu kegiatan harian Anda: catatan, timer, kalkulasi, dan membuka aplikasi web.';
+          speak(t); return t; }
+      },
+    ];
+
+    // Pencocokan perintah
+    function handleQuery(q){
+      const text = q.trim();
+      if(!text) return;
+      addMsg(text,'you');
+
+      // aturan
+      const lower = text.toLowerCase();
+
+      // routing keywords
+      if(/^halo$|^hai$|selamat (pagi|siang|sore|malam)/i.test(text)) return reply(skills[0].run(text));
+      if(/siapa namamu|nama kamu/i.test(lower)) return reply(skills[1].run(text));
+      if(/waktu|jam berapa|sekarang jam/i.test(lower)) return reply(skills[2].run(text));
+      if(/^catat\b/i.test(text)) return reply(skills[3].run(text));
+      if(/tampilkan catatan|lihat catatan|daftar catatan/i.test(lower)) return reply(skills[4].run(text));
+      if(/hapus catatan/i.test(lower)) return reply(skills[5].run(text));
+      if(/setel timer|pasang timer|timer/i.test(lower)) return reply(skills[6].run(text));
+      if(/^buka\s*youtube/i.test(lower)) return reply(skills[7].run(text));
+      if(/buka whatsapp/i.test(lower)) return reply(skills[8].run(text));
+      if(/^hitung\b/i.test(lower)) return reply(skills[9].run(text));
+      if(/^cuaca\b/i.test(lower)) return reply(skills[10].run(text));
+      if(/mode senyap|mode suara|senyap on|senyap off/i.test(lower)) return reply(skills[11].run(text));
+      if(/kenalan|perkenalan/i.test(lower)) return reply(skills[12].run(text));
+
+      // fallback: jawaban default
+      const t = "Saya belum mengerti perintah itu. Coba contoh seperti: <i>catat: beli pulsa</i>, <i>setel timer 5 menit</i>, atau <i>hitung: 12*3</i>.";
+      reply(t);
+    }
+
+    function reply(html){ addMsg(html,'jarvis'); }
+
+    // Render contoh skills
+    function renderSkills(){
+      const box = $('#skills');
+      const items = [
+        'halo / hai / selamat pagi',
+        'siapa namamu?',
+        'waktu sekarang',
+        'catat: beli pulsa 50k',
+        'tampilkan catatan',
+        'hapus catatan 2',
+        'setel timer 3 menit',
+        'buka youtube kucing lucu',
+        'buka whatsapp',
+        'hitung: (12+3)*4/5',
+        'cuaca Dumai',
+        'mode senyap on / off',
+      ];
+      box.innerHTML = '';
+      items.forEach(t=>{
+        const el = document.createElement('div');
+        el.className='skill';
+        el.innerHTML = `<b>${t}</b>`;
+        el.onclick = ()=>{ input.value = t; input.focus(); };
+        box.append(el);
+      });
+    }
+
+    // Event handlers
+    sendBtn.onclick = ()=>{ handleQuery(input.value); input.value=''; input.focus(); };
+    input.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' && (e.ctrlKey||e.metaKey)) { e.preventDefault(); sendBtn.click(); }
+    });
+
+    // Speech Recognition
+    let recognizing = false; let rec;
+    function toggleMic(){
+      if(recognizing){ rec.stop(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR){ addMsg('Pengenalan suara tidak didukung di browser ini.','jarvis'); return; }
+      rec = new SR();
+      rec.lang = 'id-ID';
+      rec.continuous = false; rec.interimResults = false;
+      rec.onstart = ()=>{ recognizing = true; micBtn.textContent = '🛑'; };
+      rec.onend = ()=>{ recognizing = false; micBtn.textContent = '🎙️'; };
+      rec.onerror = (e)=>{ recognizing = false; micBtn.textContent = '🎙️'; addMsg('Mic error: '+e.error,'jarvis'); };
+      rec.onresult = (ev)=>{
+        const text = ev.results[0][0].transcript;
+        handleQuery(text);
+      };
+      rec.start();
+    }
+    micBtn.onclick = toggleMic;
+
+    // Load voices
+    function loadVoices(){ state.voices = speechSynthesis.getVoices(); }
+    if('speechSynthesis' in window){
+      speechSynthesis.onvoiceschanged = loadVoices; loadVoices();
+    }
+
+    // Welcome
+    addMsg('Halo, saya <b>Jarvis</b>. Ketik atau ucapkan perintah. Coba: <i>waktu sekarang</i>, <i>catat: bayar listrik</i>, atau <i>setel timer 2 menit</i>.');
+    if(state.owner){ addMsg(`Senang bertemu lagi, <b>${state.owner}</b>.`, 'jarvis'); }
+    renderSkills();
+  </script>
+</body>
+</html>
